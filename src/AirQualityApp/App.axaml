@@ -1,7 +1,110 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="AirQualityApp.App">
-    <Application.Styles>
-        <FluentTheme Mode="Light"/>
-    </Application.Styles>
+	<Application.Styles>
+		<FluentTheme Mode="Dark"/>
+
+		<!-- Glass cards: fade in on load, lift slightly on hover -->
+		<Style Selector="Border.card">
+			<Setter Property="Background" Value="#14FFFFFF"/>
+			<Setter Property="BorderBrush" Value="#22FFFFFF"/>
+			<Setter Property="BorderThickness" Value="1"/>
+			<Setter Property="CornerRadius" Value="18"/>
+			<Setter Property="Padding" Value="18"/>
+			<Setter Property="Margin" Value="8"/>
+			<Setter Property="RenderTransform" Value="scale(1)"/>
+			<Setter Property="Transitions">
+				<Transitions>
+					<TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="CubicEaseOut"/>
+				</Transitions>
+			</Setter>
+			<Style.Animations>
+				<Animation Duration="0:0:0.7" Easing="CubicEaseOut" FillMode="Forward">
+					<KeyFrame Cue="0%">
+						<Setter Property="Opacity" Value="0"/>
+					</KeyFrame>
+					<KeyFrame Cue="100%">
+						<Setter Property="Opacity" Value="1"/>
+					</KeyFrame>
+				</Animation>
+			</Style.Animations>
+		</Style>
+		<Style Selector="Border.card:pointerover">
+			<Setter Property="RenderTransform" Value="scale(1.015)"/>
+			<Setter Property="BorderBrush" Value="#40FFFFFF"/>
+		</Style>
+
+		<Style Selector="TextBlock.label">
+			<Setter Property="Foreground" Value="#99FFFFFF"/>
+			<Setter Property="FontSize" Value="13"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+		</Style>
+		<Style Selector="TextBlock.muted">
+			<Setter Property="Foreground" Value="#80FFFFFF"/>
+			<Setter Property="FontSize" Value="12"/>
+		</Style>
+
+		<!-- Pulsing "live" dot -->
+		<Style Selector="Ellipse.pulse">
+			<Style.Animations>
+				<Animation Duration="0:0:1.6" IterationCount="Infinite">
+					<KeyFrame Cue="0%">
+						<Setter Property="Opacity" Value="0.7"/>
+						<Setter Property="ScaleTransform.ScaleX" Value="1"/>
+						<Setter Property="ScaleTransform.ScaleY" Value="1"/>
+					</KeyFrame>
+					<KeyFrame Cue="100%">
+						<Setter Property="Opacity" Value="0"/>
+						<Setter Property="ScaleTransform.ScaleX" Value="2.6"/>
+						<Setter Property="ScaleTransform.ScaleY" Value="2.6"/>
+					</KeyFrame>
+				</Animation>
+			</Style.Animations>
+		</Style>
+
+		<!-- Pill buttons -->
+		<Style Selector="Button.pill">
+			<Setter Property="CornerRadius" Value="20"/>
+			<Setter Property="Padding" Value="18,8"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+		</Style>
+		<Style Selector="Button.range">
+			<Setter Property="CornerRadius" Value="14"/>
+			<Setter Property="Padding" Value="12,4"/>
+			<Setter Property="FontSize" Value="12"/>
+			<Setter Property="Background" Value="Transparent"/>
+		</Style>
+		<Style Selector="Button.range.selected">
+			<Setter Property="Background" Value="#33FFFFFF"/>
+		</Style>
+
+		<!-- Animated bars -->
+		<Style Selector="Border.bar">
+			<Setter Property="Height" Value="8"/>
+			<Setter Property="CornerRadius" Value="4"/>
+			<Setter Property="HorizontalAlignment" Value="Left"/>
+			<Setter Property="Transitions">
+				<Transitions>
+					<DoubleTransition Property="Width" Duration="0:0:0.6" Easing="CubicEaseOut"/>
+				</Transitions>
+			</Setter>
+		</Style>
+
+		<!-- Toast -->
+		<Style Selector="Border.toast">
+			<Setter Property="Opacity" Value="0"/>
+			<Setter Property="IsHitTestVisible" Value="False"/>
+			<Setter Property="RenderTransform" Value="translateY(20px)"/>
+			<Setter Property="Transitions">
+				<Transitions>
+					<DoubleTransition Property="Opacity" Duration="0:0:0.3"/>
+					<TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.3" Easing="CubicEaseOut"/>
+				</Transitions>
+			</Setter>
+		</Style>
+		<Style Selector="Border.toast.show">
+			<Setter Property="Opacity" Value="1"/>
+			<Setter Property="RenderTransform" Value="translateY(0px)"/>
+		</Style>
+	</Application.Styles>
 </Application>

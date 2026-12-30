@@ -7,11 +7,18 @@ using System.Threading;
 
 namespace AirQualityApp
 {
+    internal static class Options
+    {
+        /// <summary>Use generated data instead of the I2C sensor (also used automatically when there is no I2C bus).</summary>
+        public static bool Simulate;
+    }
+
     internal class Program
     {
          
         public static int Main(string[] args)
         {
+            Options.Simulate = args.Contains("--simulate");
             var builder = BuildAvaloniaApp();
             if (args.Contains("--drm"))
             {

@@ -19,12 +19,39 @@ namespace DFRobot.AirQuality
         public const byte PARTICLENUM_10_UM_EVERY0_1L_AIR = 0X1B;
         public const byte PARTICLENUM_GAIN_VERSION = 0X1D;
 
+        // Indexes into the frame returned by TryReadFrame (register order 0x05..0x1C).
+        public const int Pm1Standard = 0, Pm25Standard = 1, Pm10Standard = 2;
+        public const int Pm1Atmosphere = 3, Pm25Atmosphere = 4, Pm10Atmosphere = 5;
+        public const int Count03 = 6, Count05 = 7, Count10 = 8, Count25 = 9, Count50 = 10, Count100 = 11;
+        public const int FrameValues = 12;
+
         private I2cDevice i2cDevice;
+        private readonly byte[] frameBuffer = new byte[FrameValues * 2];
 
         public AirQualitySensor(byte address, int bus = 1)
         {
             var i2cConnectionSettings = new I2cConnectionSettings(bus, address);
             i2cDevice = I2cDevice.Create(i2cConnectionSettings);
+        }
+
+        /// <summary>
+        /// Reads all PM and particle-count registers in one I2C transaction, so every value comes from the
+        /// same sensor measurement. Returns false on a bus error.
+        /// </summary>
+        public bool TryReadFrame(int[] values)
+        {
+            try
+            {
+                i2cDevice.WriteRead(new byte[] { PARTICLE_PM1_0_STANDARD }, frameBuffer);
+            }
+            catch
+            {
+                return false;
+            }
+
+            for (int i = 0; i < FrameValues; i++)
+                values[i] = (frameBuffer[i * 2] << 8) | frameBuffer[i * 2 + 1];
+            return true;
         }
 
         public int GainParticleConcentrationUgM3(byte PMtype)

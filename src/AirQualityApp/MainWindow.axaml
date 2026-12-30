@@ -4,9 +4,9 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:App="clr-namespace:AirQualityApp"
         mc:Ignorable="d"
-        d:DesignWidth="800"
-        d:DesignHeight="450"
+        d:DesignWidth="1100"
+        d:DesignHeight="760"
         x:Class="AirQualityApp.MainWindow"
-        Title="AvaloniaRaspbianLiteDrm">
+        Title="BMC Air Quality" Width="1120" Height="800" Background="#0E1224">
 	<App:MainView />
 </Window>

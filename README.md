@@ -6,11 +6,40 @@ The repository contains several front-ends for the same sensor (DFRobot Gravity 
 | Project | Runs on | Notes |
 | --- | --- | --- |
 | `src/NF.AirQuality` | **GHI FEZ Flea (SC13048), TinyCLR OS 3.0.4.1000** | Stand-alone device with a 128x64 SSD1306 OLED. Main firmware, described below. |
-| `src/AirQualityApp` | Raspberry Pi (Avalonia, desktop or `--drm`) | Desktop UI using `DFRobot.AirQuality`. |
+| `src/AirQualityApp` | Raspberry Pi / desktop (Avalonia 0.10, window or `--drm`) | Animated dashboard, described below. |
 | `src/AirQualityGTK` | Raspberry Pi (GTK + OxyPlot) | Desktop UI with charts. |
 | `src/DFRobot.AirQuality` | .NET (System.Device.I2c) | Sensor driver for the Pi apps. |
 | `src/TestDriver` | .NET console | Minimal driver test. |
 | `tools/TinyFlash` | Windows (net48) | Command-line build / deploy / monitor tool for TinyCLR boards. |
+
+## Raspberry Pi dashboard (`AirQualityApp`)
+
+A dark, animated Avalonia dashboard using the same measurement rules as the TinyCLR firmware (see *Measurement and accuracy* below).
+
+- **AQI gauge**: 270° arc with the six EPA category segments. The arc and the number animate to each new value, and the colour blends into the new category.
+- **PM1 / PM2.5 / PM10 cards**: numbers count up and down, with animated bars, the sub-index category and a PM2.5 trend arrow.
+- **PM2.5 trend chart**: 1 min / 5 min / 15 min / 1 h ranges, morphing line and gradient area, auto-scaling round axis, dashed EPA Good/Moderate guides, and min/avg/max.
+- **Particle counts**: six size bins on a log scale with animated bars.
+- **Behaviour**: live status chip with a pulsing dot, warm-up progress banner, sensor-error banner with wiring hints, and a background tint in the AQI colour. Cards fade in and lift on hover.
+- **Start / Stop**: Stop puts the sensor in low-power mode (fan and laser off); Start wakes it and warms up again.
+- **Export CSV**: writes every kept sample (up to 13 h) to `Documents/airquality-<timestamp>.csv`.
+
+When no I2C bus is available (e.g. a Windows/macOS PC), or with `--simulate`, the app runs on generated data, so the UI can be developed without the Pi.
+
+```
+dotnet run --project src/AirQualityApp                  # window (on the Pi with a desktop, or a PC)
+dotnet run --project src/AirQualityApp -- --drm         # Raspberry Pi OS Lite, full-screen via DRM
+dotnet run --project src/AirQualityApp -- --simulate    # force simulated data
+```
+
+The project targets net7.0. To run on a machine that only has a newer runtime, set `DOTNET_ROLL_FORWARD=Major`.
+
+Fixed bugs from the previous version:
+- The readings never appeared: `Desc` didn't raise property-changed.
+- Every history entry pointed to the same object.
+- The sample list was shared between threads without a lock.
+- Failed reads showed up as 65535.
+- The unit label said mg/m³ instead of µg/m³.
 
 ## TinyCLR device (`NF.AirQuality`)
 

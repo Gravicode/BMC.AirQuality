@@ -2,27 +2,177 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-			 mc:Ignorable="d"
-             d:DesignWidth="800"
-             d:DesignHeight="450"
+             xmlns:c="clr-namespace:AirQualityApp.Controls"
+             mc:Ignorable="d"
+             d:DesignWidth="1100"
+             d:DesignHeight="760"
              x:Class="AirQualityApp.MainView">
-	<ScrollViewer>
-		<StackPanel
-                VerticalAlignment="Center"
-                Margin="30"
-                Spacing="30">
-			<TextBlock FontSize="25">
-				Air is the Most important things in ♥ Life
-			</TextBlock>
-			<TextBlock FontSize="14" Text="{Binding Desc}">
-				
-			</TextBlock>
-			<StackPanel Orientation="Horizontal">
-				<Button Content="Start" Command="{Binding OnStartCommand}"></Button>
-				<Button Content="Stop" Command="{Binding OnStopCommand}"></Button>
-			</StackPanel>
-			<Slider />
-		</StackPanel>
-	</ScrollViewer>
+	<Panel>
+		<!-- Background: deep navy, tinted by the current AQI colour -->
+		<Border>
+			<Border.Background>
+				<LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+					<GradientStop Color="#0E1224" Offset="0"/>
+					<GradientStop Color="#171C36" Offset="1"/>
+				</LinearGradientBrush>
+			</Border.Background>
+		</Border>
+		<Border Background="{Binding AqiBrush}" Opacity="0.09">
+			<Border.Transitions>
+				<Transitions>
+					<BrushTransition Property="Background" Duration="0:0:1.2"/>
+				</Transitions>
+			</Border.Transitions>
+		</Border>
 
+		<ScrollViewer HorizontalScrollBarVisibility="Disabled">
+			<StackPanel Margin="16,12,16,24">
+
+				<!-- Header -->
+				<Grid ColumnDefinitions="*,Auto" Margin="8,4,8,8">
+					<StackPanel>
+						<TextBlock Text="Air Quality Monitor" FontSize="26" FontWeight="Bold"/>
+						<TextBlock Classes="muted" Text="Air is the most important thing in ♥ life"/>
+					</StackPanel>
+					<StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+						<Border Background="#1FFFFFFF" CornerRadius="16" Padding="12,6">
+							<StackPanel Orientation="Horizontal" Spacing="8">
+								<Panel Width="10" Height="10" VerticalAlignment="Center">
+									<Ellipse Classes="pulse" Fill="{Binding AqiBrush}" IsVisible="{Binding IsRunning}">
+										<Ellipse.RenderTransform>
+											<ScaleTransform/>
+										</Ellipse.RenderTransform>
+									</Ellipse>
+									<Ellipse Fill="{Binding AqiBrush}"/>
+								</Panel>
+								<TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+								<TextBlock Classes="muted" Text="{Binding SourceName}" VerticalAlignment="Center"/>
+							</StackPanel>
+						</Border>
+						<Button Classes="pill" Content="Export CSV" Command="{Binding ExportCsvCommand}"/>
+						<Button Classes="pill accent" Content="{Binding RunButtonText}" Command="{Binding ToggleRunCommand}"/>
+					</StackPanel>
+				</Grid>
+
+				<!-- Warm-up / error banners -->
+				<Border Classes="card" IsVisible="{Binding IsWarmingUp}" Padding="16,12">
+					<StackPanel Spacing="8">
+						<TextBlock Text="{Binding WarmupText}"/>
+						<ProgressBar Value="{Binding WarmupProgress}" Maximum="100" Height="6" CornerRadius="3"/>
+					</StackPanel>
+				</Border>
+				<Border Classes="card" IsVisible="{Binding HasSensorError}" Background="#40FF5252" BorderBrush="#80FF5252" Padding="16,12">
+					<TextBlock TextWrapping="Wrap"
+					           Text="⚠ Sensor is not responding. Check the I2C wiring (SDA, SCL, 3.3 V, GND) and that the sensor address is 0x19. Retrying…"/>
+				</Border>
+
+				<Grid ColumnDefinitions="340,*">
+					<!-- AQI gauge -->
+					<Border Classes="card">
+						<StackPanel Spacing="6">
+							<TextBlock Classes="label" Text="AIR QUALITY INDEX"/>
+							<c:AqiGauge Width="270" Height="250" HorizontalAlignment="Center"
+							            Value="{Binding Aqi}" Accent="{Binding AqiColor}"/>
+							<TextBlock Text="{Binding AqiCategory}" Foreground="{Binding AqiBrush}" FontSize="24" FontWeight="Bold"
+							           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+							<TextBlock Classes="muted" Text="{Binding AqiBasis}" HorizontalAlignment="Center"/>
+							<TextBlock Text="{Binding AqiAdvice}" TextWrapping="Wrap" TextAlignment="Center" Margin="4,8,4,0" Foreground="#D0FFFFFF"/>
+						</StackPanel>
+					</Border>
+
+					<StackPanel Grid.Column="1">
+						<!-- PM cards -->
+						<ItemsControl Items="{Binding Readings}">
+							<ItemsControl.ItemsPanel>
+								<ItemsPanelTemplate>
+									<UniformGrid Columns="3"/>
+								</ItemsPanelTemplate>
+							</ItemsControl.ItemsPanel>
+							<ItemsControl.ItemTemplate>
+								<DataTemplate>
+									<Border Classes="card">
+										<StackPanel Spacing="4">
+											<Grid ColumnDefinitions="*,Auto">
+												<TextBlock Classes="label" Text="{Binding Name}"/>
+												<TextBlock Grid.Column="1" Text="{Binding TrendGlyph}" Foreground="{Binding Accent}" FontSize="12"/>
+											</Grid>
+											<StackPanel Orientation="Horizontal" Spacing="6">
+												<c:AnimatedNumber Value="{Binding Value}" FontSize="44" FontWeight="Bold"/>
+												<TextBlock Classes="muted" Text="µg/m³" VerticalAlignment="Bottom" Margin="0,0,0,10"/>
+											</StackPanel>
+											<Panel HorizontalAlignment="Left" Width="170">
+												<Border Classes="bar" Width="170" Background="#1AFFFFFF"/>
+												<Border Classes="bar" Width="{Binding BarWidth}" Background="{Binding Accent}"/>
+											</Panel>
+											<Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+												<TextBlock Text="{Binding Category}" Foreground="{Binding Accent}" FontSize="12" FontWeight="SemiBold"/>
+												<TextBlock Grid.Column="1" Classes="muted" Text="{Binding LimitText}"/>
+											</Grid>
+										</StackPanel>
+									</Border>
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+
+						<!-- Trend chart -->
+						<Border Classes="card">
+							<StackPanel Spacing="8">
+								<Grid ColumnDefinitions="*,Auto">
+									<TextBlock Classes="label" Text="PM2.5 TREND" VerticalAlignment="Center"/>
+									<StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+										<Button Classes="range" Classes.selected="{Binding IsRange1}" Content="1m" Command="{Binding SetRangeCommand}" CommandParameter="1"/>
+										<Button Classes="range" Classes.selected="{Binding IsRange5}" Content="5m" Command="{Binding SetRangeCommand}" CommandParameter="5"/>
+										<Button Classes="range" Classes.selected="{Binding IsRange15}" Content="15m" Command="{Binding SetRangeCommand}" CommandParameter="15"/>
+										<Button Classes="range" Classes.selected="{Binding IsRange60}" Content="1h" Command="{Binding SetRangeCommand}" CommandParameter="60"/>
+									</StackPanel>
+								</Grid>
+								<c:TrendChart Height="230" Points="{Binding ChartPoints}" Accent="{Binding AqiColor}" WindowLabel="{Binding ChartWindowLabel}"/>
+								<TextBlock Classes="muted" Text="{Binding ChartStats}"/>
+							</StackPanel>
+						</Border>
+					</StackPanel>
+				</Grid>
+
+				<!-- Particle counts -->
+				<Border Classes="card">
+					<StackPanel Spacing="10">
+						<Grid ColumnDefinitions="*,Auto">
+							<TextBlock Classes="label" Text="PARTICLES PER 0.1 L OF AIR"/>
+							<TextBlock Grid.Column="1" Classes="muted" Text="log scale"/>
+						</Grid>
+						<ItemsControl Items="{Binding Particles}">
+							<ItemsControl.ItemsPanel>
+								<ItemsPanelTemplate>
+									<UniformGrid Columns="3"/>
+								</ItemsPanelTemplate>
+							</ItemsControl.ItemsPanel>
+							<ItemsControl.ItemTemplate>
+								<DataTemplate>
+									<Grid ColumnDefinitions="70,160,*" Margin="0,4">
+										<TextBlock Classes="muted" Text="{Binding Label}" VerticalAlignment="Center"/>
+										<Panel Grid.Column="1" VerticalAlignment="Center">
+											<Border Classes="bar" Width="150" Background="#1AFFFFFF"/>
+											<Border Classes="bar" Width="{Binding BarWidth}" Background="#7F8CFF"/>
+										</Panel>
+										<TextBlock Grid.Column="2" Text="{Binding Count}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+									</Grid>
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+					</StackPanel>
+				</Border>
+
+				<Grid ColumnDefinitions="*,Auto" Margin="12,4">
+					<TextBlock Classes="muted" Text="{Binding Counters}"/>
+					<TextBlock Grid.Column="1" Classes="muted" Text="{Binding LastUpdate}"/>
+				</Grid>
+			</StackPanel>
+		</ScrollViewer>
+
+		<!-- Toast -->
+		<Border Classes="toast" Classes.show="{Binding IsToastVisible}" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+		        Margin="16,24" Padding="18,10" CornerRadius="14" Background="#E6202640" BorderBrush="#40FFFFFF" BorderThickness="1">
+			<TextBlock Text="{Binding ToastText}" TextWrapping="Wrap" MaxWidth="700"/>
+		</Border>
+	</Panel>
 </UserControl>
