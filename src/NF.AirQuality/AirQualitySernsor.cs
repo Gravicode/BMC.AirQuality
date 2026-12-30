@@ -1,12 +1,13 @@
-﻿
+﻿using System;
 using GHIElectronics.TinyCLR.Devices.I2c;
-using GHIElectronics.TinyCLR.Pins;
-using System;
-using System.Diagnostics;
-using System.Threading;
 
 namespace NF.AirQuality
 {
+    /// <summary>
+    /// Driver for the DFRobot Gravity PM2.5 air quality sensor (SEN0460, Plantower core) over I2C.
+    /// All twelve data registers (0x05..0x1C) are read in one burst so every value of a frame comes from
+    /// the same sensor measurement.
+    /// </summary>
     public class AirQualitySensor
     {
         //Select PM type
@@ -24,88 +25,94 @@ namespace NF.AirQuality
         public const byte PARTICLENUM_10_UM_EVERY0_1L_AIR = 0X1B;
         public const byte PARTICLENUM_GAIN_VERSION = 0X1D;
 
-        private I2cDevice i2cDevice;
+        // Indexes into the frame returned by TryReadFrame (register order).
+        public const int Pm1Standard = 0, Pm25Standard = 1, Pm10Standard = 2;
+        public const int Pm1Atmosphere = 3, Pm25Atmosphere = 4, Pm10Atmosphere = 5;
+        public const int Count03 = 6, Count05 = 7, Count10 = 8, Count25 = 9, Count50 = 10, Count100 = 11;
+        public const int FrameValues = 12;
 
-        public AirQualitySensor(byte address, string I2CBus= SC13048.I2cBus.I2c1)
+        public const int Invalid = -1;
+
+        private readonly I2cDevice i2cDevice;
+        private readonly byte[] register = new byte[1];
+        private readonly byte[] frame = new byte[FrameValues * 2];
+        private readonly byte[] word = new byte[2];
+        private readonly byte[] single = new byte[1];
+
+        public AirQualitySensor(byte address, string i2cBus)
         {
-            var settings = new I2cConnectionSettings(address,I2cMode.Master);//100_000 //The slave's address and the bus speed.
-            var controller = I2cController.FromName(I2CBus);
-            i2cDevice = controller.GetDevice(settings);
-
-           
+            var controller = I2cController.FromName(i2cBus);
+            i2cDevice = controller.GetDevice(new I2cConnectionSettings(address, 100_000));
         }
 
-        public int GainParticleConcentrationUgM3(byte PMtype)
+        /// <summary>Reads all PM and particle-count registers in one transaction. Returns false on a bus error.</summary>
+        public bool TryReadFrame(int[] values)
         {
-            byte[] buf = ReadReg(PMtype, 2);
-            int concentration = (buf[0] << 8) + buf[1];
-            return concentration;
-        }
-
-        public int GainParticlenumEvery0_1L(byte PMtype)
-        {
-            byte[] buf = ReadReg(PMtype, 2);
-            int particlenum = (buf[0] << 8) + buf[1];
-            return particlenum;
-        }
-
-        public byte GainVersion()
-        {
-            byte[] version = ReadReg(PARTICLENUM_GAIN_VERSION, 1);
-            return version[0];
-        }
-
-        public void SetLowPower()
-        {
-            byte[] mode = { 0x01 };
-            WriteReg(0x01, mode);
-        }
-
-        public void Awake()
-        {
-            byte[] mode = { 0x02 };
-            WriteReg(0x01, mode);
-        }
-
-        private void WriteReg(byte reg, byte[] data)
-        {
-            while (true)
-            {
-                try
-                {
-                    //i2cDevice.Write(reg, data);
-                    var regdata = new byte[data.Length+1];
-                    regdata[0] = (reg);
-                    Array.Copy(data,0,regdata,1,data.Length);
-                    //i2cDevice.Write(reg, data);
-                    i2cDevice.Write(regdata);
-                    return;
-                }
-                catch
-                {
-                    Debug.WriteLine("Please check connection!");
-                    Thread.Sleep(1000);
-                }
-            }
-        }
-
-        private byte[] ReadReg(byte reg, int length)
-        {
-            byte[] buffer = new byte[length];
+            register[0] = PARTICLE_PM1_0_STANDARD;
             try
             {
-                
-                //i2cDevice.Read(reg, buffer);
-                i2cDevice.WriteRead(new byte []{ reg }, buffer);
-
+                i2cDevice.WriteRead(register, frame);
             }
             catch
             {
-                buffer[0] = 0xFF;
-                if(length>1)
-                    buffer[1] = 0xFF;
+                return false;
             }
-            return buffer;
+
+            for (int i = 0; i < FrameValues; i++)
+                values[i] = (frame[i * 2] << 8) | frame[i * 2 + 1];
+            return true;
+        }
+
+        /// <summary>PM concentration in ug/m3, or <see cref="Invalid"/> on a bus error.</summary>
+        public int GainParticleConcentrationUgM3(byte PMtype) => ReadWord(PMtype);
+
+        /// <summary>Number of particles per 0.1 L of air, or <see cref="Invalid"/> on a bus error.</summary>
+        public int GainParticlenumEvery0_1L(byte PMtype) => ReadWord(PMtype);
+
+        /// <summary>Sensor firmware version, or <see cref="Invalid"/> on a bus error.</summary>
+        public int GainVersion()
+        {
+            register[0] = PARTICLENUM_GAIN_VERSION;
+            try
+            {
+                i2cDevice.WriteRead(register, single);
+                return single[0];
+            }
+            catch
+            {
+                return Invalid;
+            }
+        }
+
+        public bool SetLowPower() => WriteReg(0x01, 0x01);
+
+        public bool Awake() => WriteReg(0x01, 0x02);
+
+        private int ReadWord(byte reg)
+        {
+            register[0] = reg;
+            try
+            {
+                i2cDevice.WriteRead(register, word);
+                return (word[0] << 8) | word[1];
+            }
+            catch
+            {
+                return Invalid;
+            }
+        }
+
+        private bool WriteReg(byte reg, byte value)
+        {
+            try
+            {
+                i2cDevice.Write(new byte[] { reg, value });
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
     }
 }
